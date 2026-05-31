@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+import os
 import torch
 import torch.nn as nn
 import torchaudio
@@ -18,8 +19,9 @@ class WhisperEncoder():
         self,
         device: Optional[str] = None,
     ) -> None:
-        self.fe = WhisperFeatureExtractor.from_pretrained("openai/whisper-base")
-        self.model = WhisperModel.from_pretrained("openai/whisper-base")
+        model_path = os.environ.get("SOULX_WHISPER_MODEL", "openai/whisper-base")
+        self.fe = WhisperFeatureExtractor.from_pretrained(model_path)
+        self.model = WhisperModel.from_pretrained(model_path)
         self.model = self.model.to(device or ("cuda" if torch.cuda.is_available() else "cpu"))
 
     def encode(

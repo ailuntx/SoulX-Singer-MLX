@@ -171,6 +171,98 @@ For SVC WebUI (audio-to-audio conversion):
 python webui_svc.py
 ```
 
+## Apple MLX Checkpoints
+
+This repository also includes conversion and bridge scripts for the
+`mlx-community` SoulX-Singer checkpoint set:
+
+```text
+mlx-community/SoulX-Singer-4bit
+mlx-community/SoulX-Singer-8bit
+mlx-community/SoulX-Singer-bf16
+mlx-community/SoulX-Singer-fp32
+```
+
+Current status:
+
+- `svs/` contains the SoulX-Singer singing voice synthesis checkpoint.
+- `svc/` contains the SoulX-Singer-SVC voice conversion checkpoint.
+- Weights are stored as MLX-compatible safetensors.
+- `4bit` and `8bit` use MLX affine quantization and can be dequantized by the
+  bridge loader.
+- Full audio generation still uses the official PyTorch model structure as a
+  bridge. This is not yet a pure end-to-end MLX runtime.
+
+Install the bridge environment:
+
+```bash
+python -m venv .venv
+.venv/bin/pip install -U pip
+.venv/bin/pip install -r requirements.txt mlx safetensors
+```
+
+Download a checkpoint:
+
+```bash
+HF_HUB_ENABLE_HF_TRANSFER=1 .venv/bin/hf download \
+  mlx-community/SoulX-Singer-bf16 \
+  --local-dir ./models/SoulX-Singer-bf16
+```
+
+Run a short SVS bridge test:
+
+```bash
+PYTORCH_ENABLE_MPS_FALLBACK=1 \
+SOULX_WHISPER_MODEL=pretrained_models/openai__whisper-base \
+.venv/bin/python scripts/inference_mlx_bridge.py \
+  --model ./models/SoulX-Singer-bf16 \
+  --component svs \
+  --device mps \
+  --prompt_wav_path example/audio/zh_prompt.mp3 \
+  --prompt_metadata_path example/audio/zh_prompt.json \
+  --target_metadata_path example/audio/zh_target.json \
+  --control melody \
+  --n_steps 1 \
+  --cfg 1 \
+  --save_dir outputs_mlx_bridge/svs
+```
+
+Run an SVC bridge test:
+
+```bash
+PYTORCH_ENABLE_MPS_FALLBACK=1 \
+SOULX_WHISPER_MODEL=pretrained_models/openai__whisper-base \
+.venv/bin/python scripts/inference_mlx_bridge.py \
+  --model ./models/SoulX-Singer-bf16 \
+  --component svc \
+  --device mps \
+  --prompt_wav_path example/audio/zh_prompt.mp3 \
+  --target_wav_path example/audio/music.mp3 \
+  --prompt_f0_path example/audio/zh_prompt_f0.npy \
+  --target_f0_path example/audio/music_f0.npy \
+  --n_steps 1 \
+  --cfg 1 \
+  --save_dir outputs_mlx_bridge/svc
+```
+
+Conversion commands:
+
+```bash
+python scripts/convert_mlx.py \
+  --source pretrained_models/SoulX-Singer \
+  --output ./models/SoulX-Singer-bf16 \
+  --precision bf16
+
+python scripts/quantize_mlx.py \
+  --source ./models/SoulX-Singer-bf16 \
+  --output ./models/SoulX-Singer-4bit \
+  --bits 4
+
+python scripts/shard_safetensors.py ./models/SoulX-Singer-4bit \
+  --max-shard-size 128MiB \
+  --remove-source
+```
+
 
 
 ## 🚧 Roadmap

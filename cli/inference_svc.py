@@ -67,8 +67,8 @@ def process(args, config, model: torch.nn.Module):
     os.makedirs(args.save_dir, exist_ok=True)
     pt_wav = load_wav(args.prompt_wav_path, config.audio.sample_rate).to(args.device)
     gt_wav = load_wav(args.target_wav_path, config.audio.sample_rate).to(args.device)
-    pt_f0 = torch.from_numpy(np.load(args.prompt_f0_path)).unsqueeze(0).to(args.device)
-    gt_f0 = torch.from_numpy(np.load(args.target_f0_path)).unsqueeze(0).to(args.device)
+    pt_f0 = torch.from_numpy(np.load(args.prompt_f0_path).astype(np.float32)).unsqueeze(0).to(args.device)
+    gt_f0 = torch.from_numpy(np.load(args.target_f0_path).astype(np.float32)).unsqueeze(0).to(args.device)
 
     n_step = args.n_steps if hasattr(args, "n_steps") else config.infer.n_steps
     cfg = args.cfg if hasattr(args, "cfg") else config.infer.cfg
