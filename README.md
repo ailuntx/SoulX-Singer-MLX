@@ -193,20 +193,25 @@ Current status:
 - Full audio generation still uses the official PyTorch model structure as a
   bridge. This is not yet a pure end-to-end MLX runtime.
 
-Install the bridge environment:
+Install the bridge environment. Use Python 3.10, matching the upstream
+requirements:
 
 ```bash
-python -m venv .venv
-.venv/bin/pip install -U pip
-.venv/bin/pip install -r requirements.txt mlx safetensors
+conda create -n soulxsinger-mlx -y python=3.10
+conda activate soulxsinger-mlx
+python -m pip install -U pip
+python -m pip install -r requirements.txt mlx safetensors huggingface_hub hf_transfer
 ```
 
-Download a checkpoint:
+Download a checkpoint and the local Whisper encoder used by the SVC bridge:
 
 ```bash
-HF_HUB_ENABLE_HF_TRANSFER=1 .venv/bin/hf download \
+HF_HUB_ENABLE_HF_TRANSFER=1 hf download \
   mlx-community/SoulX-Singer-bf16 \
   --local-dir ./models/SoulX-Singer-bf16
+
+hf download openai/whisper-base \
+  --local-dir pretrained_models/openai__whisper-base
 ```
 
 Run a short SVS bridge test:
@@ -214,7 +219,7 @@ Run a short SVS bridge test:
 ```bash
 PYTORCH_ENABLE_MPS_FALLBACK=1 \
 SOULX_WHISPER_MODEL=pretrained_models/openai__whisper-base \
-.venv/bin/python scripts/inference_mlx_bridge.py \
+python scripts/inference_mlx_bridge.py \
   --model ./models/SoulX-Singer-bf16 \
   --component svs \
   --device mps \
@@ -232,7 +237,7 @@ Run an SVC bridge test:
 ```bash
 PYTORCH_ENABLE_MPS_FALLBACK=1 \
 SOULX_WHISPER_MODEL=pretrained_models/openai__whisper-base \
-.venv/bin/python scripts/inference_mlx_bridge.py \
+python scripts/inference_mlx_bridge.py \
   --model ./models/SoulX-Singer-bf16 \
   --component svc \
   --device mps \
